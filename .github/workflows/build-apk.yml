@@ -1,0 +1,41 @@
+# Builds the Android APK on every push to main and publishes it as a GitHub Release,
+# so it can be downloaded straight from the phone's browser.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to create the release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest # has the Android SDK preinstalled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+      - run: npm test
+      - run: npx expo prebuild -p android --no-install
+      # Expo's template signs release builds with its bundled debug key, so each new APK installs over the last one.
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: android
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk tv-remote.apk
+          gh release create "build-${{ github.run_number }}" tv-remote.apk \
+            --title "TV Remote build ${{ github.run_number }}" \
+            --notes "Built from ${{ github.sha }}"
