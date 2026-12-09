@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { RemotePad } from './src/components/RemotePad';
 import { TvList } from './src/components/TvList';
+import { colors } from './src/theme';
 import type { Tv } from './src/types';
 
 export default function App() {
@@ -11,11 +12,11 @@ export default function App() {
   return (
     <View style={styles.container}>
       {tv ? <RemotePad tv={tv} onExit={() => setTv(null)} /> : <TvList onPick={setTv} />}
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', padding: 24, paddingTop: 56 },
+  container: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 56 },
 });

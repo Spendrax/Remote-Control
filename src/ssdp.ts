@@ -5,6 +5,7 @@ export const SEARCH_TARGETS: Record<string, Brand> = {
   'roku:ecp': 'roku',
   'urn:samsung.com:device:RemoteControlReceiver:1': 'samsung',
   'urn:lge-com:service:webos-second-screen:1': 'lg',
+  'urn:schemas-sony-com:service:IRCC:1': 'sony',
 };
 
 export const mSearch = (st: string) =>

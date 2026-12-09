@@ -6,3 +6,4 @@ const keyFor = (tv: Tv) => `token_${tv.brand}_${tv.ip.replace(/\./g, '_')}`;
 
 export const loadToken = (tv: Tv) => SecureStore.getItemAsync(keyFor(tv));
 export const saveToken = (tv: Tv, token: string) => SecureStore.setItemAsync(keyFor(tv), token);
+export const clearToken = (tv: Tv) => SecureStore.deleteItemAsync(keyFor(tv));
