@@ -1,6 +1,6 @@
 import { httpsJson } from '../net/https';
 import { clearToken, loadToken, saveToken } from '../tokens';
-import type { Ask, Key, Remote, Tv } from '../types';
+import { codeFor, keysOf, type Ask, type KeyMap, type Remote, type Tv } from '../types';
 
 // Vizio SmartCast API (HTTPS, port 7345). Pairing: the TV shows a 4-digit PIN.
 
@@ -8,10 +8,11 @@ const PORT = 7345; // shortcut: SmartCast firmware older than 4.0 uses port 9000
 const DEVICE_ID = 'tv-remote-android';
 
 // [codeset, code] from the SmartCast API.
-const KEYS: Record<Key, [number, number]> = {
-  power: [11, 2], volUp: [5, 1], volDown: [5, 0], mute: [5, 4],
+const KEYS: KeyMap<[number, number]> = {
+  power: [11, 2], volUp: [5, 1], volDown: [5, 0], mute: [5, 4], chUp: [8, 1], chDown: [8, 0],
   up: [3, 8], down: [3, 0], left: [3, 1], right: [3, 7], ok: [3, 2],
-  back: [4, 0], home: [4, 15],
+  back: [4, 0], home: [4, 15], menu: [4, 8], input: [7, 1], info: [4, 6], subtitles: [4, 4],
+  rewind: [2, 1], play: [2, 3], pause: [2, 2], forward: [2, 0],
 };
 
 const ok = (json: any) => json?.STATUS?.RESULT === 'SUCCESS';
@@ -35,8 +36,9 @@ async function pair(tv: Tv, ask: Ask): Promise<string> {
 export async function connectVizio(tv: Tv, ask: Ask): Promise<Remote> {
   const token = (await loadToken(tv)) ?? (await pair(tv, ask));
   return {
+    keys: keysOf(KEYS),
     async send(key) {
-      const [CODESET, CODE] = KEYS[key];
+      const [CODESET, CODE] = codeFor(KEYS, key);
       const res = await httpsJson(tv.ip, PORT, 'PUT', '/key_command/', { KEYLIST: [{ CODESET, CODE, ACTION: 'KEYPRESS' }] }, { AUTH: token });
       if (!ok(res.json)) {
         await clearToken(tv); // likely un-paired on the TV: pair again on next connect

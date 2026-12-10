@@ -18,5 +18,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, padding: 20, paddingTop: 56 },
+  container: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 48 },
 });

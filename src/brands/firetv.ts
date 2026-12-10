@@ -2,16 +2,11 @@ import { getIdentity } from '../crypto/identity';
 import { adbPublicKey, adbSign } from '../crypto/keys';
 import { CMD, packet, unpack } from '../net/adb';
 import { concat, openTcp } from '../net/tls';
-import type { Key, Remote, Tv } from '../types';
+import { codeFor, keysOf, type Remote, type Tv } from '../types';
+import { ANDROID_KEYCODES } from './androidKeycodes';
 
 // Fire TV via ADB over the network (port 5555). Needs Settings → My Fire TV → Developer options → ADB debugging ON.
 // First connection: the TV asks "Allow USB debugging?" — tick "Always allow" and press OK.
-
-const KEYCODES: Record<Key, number> = {
-  power: 26, volUp: 24, volDown: 25, mute: 164,
-  up: 19, down: 20, left: 21, right: 22, ok: 23,
-  back: 4, home: 3,
-};
 
 const AUTH_TOKEN = 1;
 const AUTH_SIGNATURE = 2;
@@ -41,8 +36,9 @@ export async function connectFireTv(tv: Tv): Promise<Remote> {
             signedOnce = true;
           } else if (cmd === CMD.CNXN) {
             resolve({
+              keys: keysOf(ANDROID_KEYCODES),
               async send(key) {
-                write(packet(CMD.OPEN, nextStream++, 0, `shell:input keyevent ${KEYCODES[key]}\0`));
+                write(packet(CMD.OPEN, nextStream++, 0, `shell:input keyevent ${codeFor(ANDROID_KEYCODES, key)}\0`));
               },
               close: () => conn?.close(),
             });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import forge from 'node-forge';
 import { adbPublicKey, adbSign, googleTvSecret, makeCert } from '../src/crypto/keys';
+import { sonyKeyMap } from '../src/brands/sonyCodes';
 import { brandOfMdns, mdnsQuery } from '../src/mdns';
 import { CMD, packet, unpack } from '../src/net/adb';
 import { parseHttp } from '../src/net/http';
@@ -81,5 +82,12 @@ const firstByte = md.digest().getBytes().charCodeAt(0).toString(16).padStart(2, 
 assert.equal(googleTvSecret(client, tvKey, firstByte + 'A1B2').length, 32);
 const wrong = ((parseInt(firstByte, 16) + 1) % 256).toString(16).padStart(2, '0');
 assert.throws(() => googleTvSecret(client, tvKey, wrong + 'A1B2'), /Wrong code/);
+
+// --- Sony button list ---
+const sony = sonyKeyMap([
+  { name: 'Num1', value: 'A' }, { name: 'Confirm', value: 'B' }, { name: 'EPG', value: 'C' },
+  { name: 'Netflix', value: 'D' }, { name: 'SomethingElse', value: 'E' },
+]);
+assert.deepEqual(sony, { num1: 'A', ok: 'B', guide: 'C', netflix: 'D' });
 
 console.log('protocols: all checks passed');

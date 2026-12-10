@@ -1,11 +1,12 @@
 import { loadToken, saveToken } from '../tokens';
-import type { Key, Remote, Tv } from '../types';
+import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
 
 // Button names on webOS's pointer input socket. Power goes through ssap instead.
-const BUTTONS: Record<Exclude<Key, 'power'>, string> = {
-  volUp: 'VOLUMEUP', volDown: 'VOLUMEDOWN', mute: 'MUTE',
+const BUTTONS: KeyMap<string> = {
+  volUp: 'VOLUMEUP', volDown: 'VOLUMEDOWN', mute: 'MUTE', chUp: 'CHANNELUP', chDown: 'CHANNELDOWN',
   up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', ok: 'ENTER',
-  back: 'BACK', home: 'HOME',
+  back: 'BACK', home: 'HOME', menu: 'MENU', exit: 'EXIT', info: 'INFO', guide: 'GUIDE',
+  num0: '0', num1: '1', num2: '2', num3: '3', num4: '4', num5: '5', num6: '6', num7: '7', num8: '8', num9: '9',
 };
 
 // shortcut: unsigned manifest; if a TV rejects registration, add LG's "signed" block as open-source webOS libs do.
@@ -65,13 +66,14 @@ export async function connectLg(tv: Tv): Promise<Remote> {
   const pointer = await open(socketPath);
 
   return {
+    keys: ['power', ...keysOf(BUTTONS)],
     async send(key) {
       if (key === 'power') {
         await call({ type: 'request', uri: 'ssap://system/turnOff' });
         return;
       }
       if (pointer.readyState !== WebSocket.OPEN) throw new Error('Disconnected — reconnect');
-      pointer.send(`type:button\nname:${BUTTONS[key]}\n\n`);
+      pointer.send(`type:button\nname:${codeFor(BUTTONS, key)}\n\n`);
     },
     close() {
       pointer.close();

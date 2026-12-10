@@ -1,60 +1,68 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useState, type ReactElement } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BRAND_INFO } from '../brandInfo';
-import { connect } from '../brands';
 import { colors } from '../theme';
-import type { Key, Remote, Tv } from '../types';
+import type { Key, Tv } from '../types';
+import { useRemote } from '../useRemote';
 import { CodePrompt } from './CodePrompt';
-import { RoundButton } from './RoundButton';
+import { DPad } from './DPad';
+import { KeyButton, type IconName } from './KeyButton';
+import { NumPad } from './NumPad';
+import { Rocker } from './Rocker';
 
-type Question = { text: string; resolve: (answer: string) => void; reject: (e: Error) => void };
-
-const DPAD = 240;
+// [key, icon, screen-reader label]
+type Btn = [Key, IconName, string];
+const GRID: Btn[] = [
+  ['back', 'arrow-u-left-top', 'Back'], ['home', 'home-outline', 'Home'], ['menu', 'menu', 'Menu'],
+  ['mute', 'volume-off', 'Mute'], ['input', 'import', 'Input'], ['exit', 'exit-to-app', 'Exit'],
+];
+const MEDIA: Btn[] = [
+  ['rewind', 'rewind', 'Rewind'], ['play', 'play', 'Play'], ['pause', 'pause', 'Pause'], ['forward', 'fast-forward', 'Fast forward'],
+];
+const EXTRAS: Btn[] = [
+  ['guide', 'television-guide', 'Guide'], ['info', 'information-outline', 'Info'], ['subtitles', 'subtitles-outline', 'Subtitles'],
+];
+const APPS: [Key, IconName, string, string][] = [
+  ['netflix', 'netflix', 'Netflix', '#e50914'],
+  ['youtube', 'youtube', 'YouTube', '#ff0033'],
+];
 
 export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
   const info = BRAND_INFO[tv.brand];
-  const [remote, setRemote] = useState<Remote | null>(null);
-  const [connecting, setConnecting] = useState(true);
-  const [error, setError] = useState('');
-  const [question, setQuestion] = useState<Question | null>(null);
+  const { remote, connecting, error, question, setQuestion, press, disabled } = useRemote(tv);
+  const [numbers, setNumbers] = useState(false);
 
-  useEffect(() => {
-    let r: Remote | null = null;
-    let cancelled = false;
-    const ask = (text: string) => new Promise<string>((resolve, reject) => setQuestion({ text, resolve, reject }));
-    connect(tv, ask)
-      .then((res) => {
-        r = res;
-        if (cancelled) return res.close();
-        setRemote(res);
-      })
-      .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
-      .finally(() => !cancelled && setConnecting(false));
-    return () => {
-      cancelled = true;
-      r?.close();
-    };
-  }, [tv]);
-
-  const press = (key: Key) => remote?.send(key).catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  const btn = (key: Key, label: string, a11y: string, extra?: object) => (
-    <RoundButton label={label} a11y={a11y} onPress={() => press(key)} disabled={!remote} {...extra} />
+  const key = ([k, icon, a11y]: Btn, size: number, width?: number, height?: number) => (
+    <KeyButton key={k} icon={icon} a11y={a11y} onPress={() => press(k)} disabled={disabled(k)} size={size} width={width} height={height} />
+  );
+  // Only the app shortcuts this TV has.
+  const apps = APPS.reduce<ReactElement[]>(
+    (out, [k, icon, label, tint]) =>
+      disabled(k)
+        ? out
+        : [
+            ...out,
+            <Pressable key={k} onPress={() => press(k)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.app, pressed && styles.pressed]}>
+              <MaterialCommunityIcons name={icon} size={26} color={tint} />
+              <Text style={styles.appText}>{label}</Text>
+            </Pressable>,
+          ],
+    [],
   );
 
   return (
-    <View style={styles.wrap}>
+    <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.top}>
-        <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Back to TV list" hitSlop={12}>
-          <Text style={styles.backLink}>‹ TVs</Text>
-        </Pressable>
+        <KeyButton icon="chevron-left" a11y="Back to TV list" onPress={onExit} size={48} color="transparent" />
         <View style={styles.titleBox}>
-          <Text style={styles.title}>{info.label}</Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.dot, { backgroundColor: remote ? '#22c55e' : error ? colors.danger : colors.muted }]} />
+          <View style={[styles.dot, { backgroundColor: remote ? '#22c55e' : error ? colors.danger : colors.muted }]} />
+          <View>
+            <Text style={styles.title}>{info.label}</Text>
             <Text style={styles.ip}>{tv.ip}</Text>
           </View>
         </View>
-        {btn('power', '⏻', 'Power', { color: colors.danger, size: 56 })}
+        <KeyButton icon="power" a11y="Power" onPress={() => press('power')} disabled={disabled('power')} size={60} iconColor={colors.danger} />
       </View>
 
       {connecting && (
@@ -69,25 +77,41 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
         </View>
       )}
 
-      <View style={[styles.dpad, !remote && styles.off]}>
-        {btn('up', '▲', 'Up', { style: [styles.arrow, { top: 8, left: DPAD / 2 - 32 }], color: 'transparent' })}
-        {btn('down', '▼', 'Down', { style: [styles.arrow, { bottom: 8, left: DPAD / 2 - 32 }], color: 'transparent' })}
-        {btn('left', '◀', 'Left', { style: [styles.arrow, { left: 8, top: DPAD / 2 - 32 }], color: 'transparent' })}
-        {btn('right', '▶', 'Right', { style: [styles.arrow, { right: 8, top: DPAD / 2 - 32 }], color: 'transparent' })}
-        {btn('ok', 'OK', 'OK', { size: 88, color: colors.accent })}
+      {apps.length > 0 && <View style={styles.row}>{apps}</View>}
+
+      <View style={styles.toggle} accessibilityRole="tablist">
+        {[false, true].map((num) => (
+          <Pressable
+            key={String(num)}
+            onPress={() => setNumbers(num)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: numbers === num }}
+            style={[styles.tab, numbers === num && styles.tabOn]}
+          >
+            <MaterialCommunityIcons name={num ? 'dialpad' : 'gamepad'} size={20} color={colors.text} />
+            <Text style={styles.tabText}>{num ? 'Numbers' : 'Navigation'}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      <View style={styles.row}>
-        {btn('back', '↩', 'Back')}
-        {btn('home', '⌂', 'Home')}
-        {btn('mute', '🔇', 'Mute')}
+      {numbers ? <NumPad press={press} disabled={disabled} /> : <DPad press={press} disabled={disabled} />}
+
+      <View style={styles.controls}>
+        <Rocker
+          up={{ icon: 'plus', a11y: 'Volume up', onPress: () => press('volUp'), disabled: disabled('volUp') }}
+          down={{ icon: 'minus', a11y: 'Volume down', onPress: () => press('volDown'), disabled: disabled('volDown') }}
+          centerIcon="volume-high"
+        />
+        <View style={styles.grid}>{GRID.map((b) => key(b, 52))}</View>
+        <Rocker
+          up={{ icon: 'chevron-up', a11y: 'Channel up', onPress: () => press('chUp'), disabled: disabled('chUp') }}
+          down={{ icon: 'chevron-down', a11y: 'Channel down', onPress: () => press('chDown'), disabled: disabled('chDown') }}
+          centerText="CH"
+        />
       </View>
 
-      <View style={styles.volume}>
-        {btn('volDown', '−', 'Volume down', { color: 'transparent' })}
-        <Text style={styles.volLabel}>VOL</Text>
-        {btn('volUp', '+', 'Volume up', { color: 'transparent' })}
-      </View>
+      <View style={styles.row}>{MEDIA.map((b) => key(b, 0, 74, 50))}</View>
+      <View style={styles.row}>{EXTRAS.map((b) => key(b, 0, 96, 50))}</View>
 
       {question && (
         <CodePrompt
@@ -102,35 +126,31 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
           }}
         />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', gap: 24 },
-  top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12 },
-  backLink: { color: colors.accent, fontSize: 17 },
-  titleBox: { flex: 1, alignItems: 'center' },
+  wrap: { alignItems: 'center', gap: 20, paddingBottom: 32 },
+  top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
+  titleBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  dot: { width: 12, height: 12, borderRadius: 6 },
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
   ip: { color: colors.muted, fontSize: 13 },
-  banner: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch',
-    padding: 12, borderRadius: 14, backgroundColor: colors.card,
-  },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', padding: 12, borderRadius: 14, backgroundColor: colors.card },
   errorBanner: { backgroundColor: '#7f1d1d' },
   bannerText: { color: colors.text, flex: 1, fontSize: 14 },
-  dpad: {
-    width: DPAD, height: DPAD, borderRadius: DPAD / 2, backgroundColor: colors.card,
-    borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center',
+  row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  app: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 20,
+    borderRadius: 18, backgroundColor: colors.raised,
   },
-  arrow: { position: 'absolute', borderWidth: 0 },
-  off: { opacity: 0.5 },
-  row: { flexDirection: 'row', gap: 28 },
-  volume: {
-    flexDirection: 'row', alignItems: 'center', gap: 24, paddingHorizontal: 8, borderRadius: 40,
-    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
-  },
-  volLabel: { color: colors.muted, fontWeight: '700', letterSpacing: 2 },
+  pressed: { opacity: 0.7 },
+  appText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  toggle: { flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999 },
+  tabOn: { backgroundColor: colors.accent },
+  tabText: { color: colors.text, fontWeight: '600' },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 10 }, // 64 + 10 + 176 + 10 + 64 = 324: fits a 360dp phone minus padding
+  grid: { width: 52 * 3 + 2 * 10, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

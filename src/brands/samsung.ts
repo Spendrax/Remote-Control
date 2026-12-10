@@ -1,10 +1,15 @@
 import { loadToken, saveToken } from '../tokens';
-import type { Key, Remote, Tv } from '../types';
+import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
 
-const KEYS: Record<Key, string> = {
+const KEYS: KeyMap<string> = {
   power: 'KEY_POWER', volUp: 'KEY_VOLUP', volDown: 'KEY_VOLDOWN', mute: 'KEY_MUTE',
+  chUp: 'KEY_CHUP', chDown: 'KEY_CHDOWN',
   up: 'KEY_UP', down: 'KEY_DOWN', left: 'KEY_LEFT', right: 'KEY_RIGHT', ok: 'KEY_ENTER',
-  back: 'KEY_RETURN', home: 'KEY_HOME',
+  back: 'KEY_RETURN', home: 'KEY_HOME', menu: 'KEY_MENU', input: 'KEY_SOURCE', exit: 'KEY_EXIT',
+  rewind: 'KEY_REWIND', play: 'KEY_PLAY', pause: 'KEY_PAUSE', forward: 'KEY_FF',
+  guide: 'KEY_GUIDE', info: 'KEY_INFO', subtitles: 'KEY_CAPTION',
+  num0: 'KEY_0', num1: 'KEY_1', num2: 'KEY_2', num3: 'KEY_3', num4: 'KEY_4',
+  num5: 'KEY_5', num6: 'KEY_6', num7: 'KEY_7', num8: 'KEY_8', num9: 'KEY_9',
 };
 
 const APP_NAME = 'UniversalRemote';
@@ -33,11 +38,12 @@ export async function connectSamsung(tv: Tv): Promise<Remote> {
   });
 
   return {
+    keys: keysOf(KEYS),
     async send(key) {
       if (ws.readyState !== WebSocket.OPEN) throw new Error('Disconnected — reconnect');
       ws.send(JSON.stringify({
         method: 'ms.remote.control',
-        params: { Cmd: 'Click', DataOfCmd: KEYS[key], Option: 'false', TypeOfRemote: 'SendRemoteKey' },
+        params: { Cmd: 'Click', DataOfCmd: codeFor(KEYS, key), Option: 'false', TypeOfRemote: 'SendRemoteKey' },
       }));
     },
     close: () => ws.close(),
