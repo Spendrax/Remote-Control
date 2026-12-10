@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState, type ReactElement } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BRAND_INFO } from '../brandInfo';
 import { tick } from '../haptics';
 import { colors } from '../theme';
@@ -16,7 +16,7 @@ import { Rocker } from './Rocker';
 type Btn = [Key, IconName, string];
 const GRID: Btn[] = [
   ['back', 'arrow-u-left-top', 'Back'], ['home', 'home-outline', 'Home'], ['menu', 'menu', 'Menu'],
-  ['mute', 'volume-off', 'Mute'], ['input', 'import', 'Input'], ['exit', 'exit-to-app', 'Exit'],
+  ['mute', 'volume-off', 'Mute'], ['input', 'video-input-hdmi', 'Input'], ['exit', 'exit-to-app', 'Exit'],
 ];
 const MEDIA: Btn[] = [
   ['rewind', 'rewind', 'Rewind'], ['play', 'play', 'Play'], ['pause', 'pause', 'Pause'], ['forward', 'fast-forward', 'Fast forward'],
@@ -24,6 +24,10 @@ const MEDIA: Btn[] = [
 const EXTRAS: Btn[] = [
   ['guide', 'television-guide', 'Guide'], ['info', 'information-outline', 'Info'], ['subtitles', 'subtitles-outline', 'Subtitles'],
 ];
+// Heights (dp) of the fixed rows, used to size the round pad so the whole remote fits without scrolling.
+const ROW = { top: 60, banner: 52, apps: 56, toggle: 50, controls: 160, media: 50, extras: 50 };
+const GAP = 8;
+
 const APPS: [Key, IconName, string, string][] = [
   ['netflix', 'netflix', 'Netflix', '#e50914'],
   ['youtube', 'youtube', 'YouTube', '#ff0033'],
@@ -33,6 +37,7 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
   const info = BRAND_INFO[tv.brand];
   const { remote, connecting, error, question, setQuestion, press, disabled } = useRemote(tv);
   const [numbers, setNumbers] = useState(false);
+  const [height, setHeight] = useState(0);
 
   const key = ([k, icon, a11y]: Btn, size: number, width?: number, height?: number) => (
     <KeyButton key={k} icon={icon} a11y={a11y} onPress={() => press(k)} disabled={disabled(k)} size={size} width={width} height={height} />
@@ -52,8 +57,17 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
     [],
   );
 
+  const rows = [
+    ROW.top, ROW.toggle, ROW.controls, ROW.media, ROW.extras,
+    ...(apps.length ? [ROW.apps] : []),
+    ...(connecting ? [ROW.banner] : []),
+    ...(error ? [ROW.banner] : []),
+  ];
+  const fixed = rows.reduce((sum, h) => sum + h + GAP, GAP); // one gap per row, plus the pad's
+  const padSize = height ? Math.max(150, Math.min(260, height - fixed)) : 260;
+
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <View style={styles.wrap} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <View style={styles.top}>
         <KeyButton icon="chevron-left" a11y="Back to TV list" onPress={onExit} size={48} color="transparent" />
         <View style={styles.titleBox}>
@@ -95,7 +109,7 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
         ))}
       </View>
 
-      {numbers ? <NumPad press={press} disabled={disabled} /> : <DPad press={press} disabled={disabled} />}
+      {numbers ? <NumPad size={padSize} press={press} disabled={disabled} /> : <DPad size={padSize} press={press} disabled={disabled} />}
 
       <View style={styles.controls}>
         <Rocker
@@ -127,12 +141,12 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
           }}
         />
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 20, paddingBottom: 32 },
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: GAP },
   top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
   titleBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
