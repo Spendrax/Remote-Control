@@ -20,8 +20,7 @@ async function loadCodes(tv: Tv, psk: string): Promise<KeyMap<string>> {
       body: JSON.stringify({ method: 'getRemoteControllerInfo', params: [], id: 1, version: '1.0' }),
     });
     const list = (await res.json())?.result?.[1];
-    const map = Array.isArray(list) ? sonyKeyMap(list) : {};
-    return Object.keys(map).length ? map : FALLBACK_IRCC;
+    return { ...FALLBACK_IRCC, ...(Array.isArray(list) ? sonyKeyMap(list) : {}) };
   } catch {
     return FALLBACK_IRCC; // older firmware without this call: the basic keys still work
   }

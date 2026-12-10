@@ -89,5 +89,6 @@ const sony = sonyKeyMap([
   { name: 'Netflix', value: 'D' }, { name: 'SomethingElse', value: 'E' },
 ]);
 assert.deepEqual(sony, { num1: 'A', ok: 'B', guide: 'C', netflix: 'D' });
+assert.deepEqual(sonyKeyMap([{ name: 'PowerOff', value: 'P' }]), { power: 'P' });
 
 console.log('protocols: all checks passed');
