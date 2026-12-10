@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState, type ReactElement } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BRAND_INFO } from '../brandInfo';
+import { tick } from '../haptics';
 import { colors } from '../theme';
 import type { Key, Tv } from '../types';
 import { useRemote } from '../useRemote';
@@ -43,7 +44,7 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
         ? out
         : [
             ...out,
-            <Pressable key={k} onPress={() => press(k)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.app, pressed && styles.pressed]}>
+            <Pressable key={k} onPressIn={tick} onPress={() => press(k)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.app, pressed && styles.pressed]}>
               <MaterialCommunityIcons name={icon} size={26} color={tint} />
               <Text style={styles.appText}>{label}</Text>
             </Pressable>,

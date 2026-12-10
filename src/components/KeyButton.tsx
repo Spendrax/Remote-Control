@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { tick } from '../haptics';
 import { colors } from '../theme';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -26,6 +27,7 @@ export function KeyButton({
   const h = height ?? size;
   return (
     <Pressable
+      onPressIn={tick} // on touch, not release, so it feels instant
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
