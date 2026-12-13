@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import forge from 'node-forge';
 import { adbPublicKey, adbSign, googleTvSecret, makeCert } from '../src/crypto/keys';
 import { sonyKeyMap } from '../src/brands/sonyCodes';
+import * as pana from '../src/crypto/panasonic';
 import { brandOfMdns, mdnsQuery } from '../src/mdns';
 import { CMD, packet, unpack } from '../src/net/adb';
 import { parseHttp } from '../src/net/http';
@@ -90,5 +91,18 @@ const sony = sonyKeyMap([
 ]);
 assert.deepEqual(sony, { num1: 'A', ok: 'B', guide: 'C', netflix: 'D' });
 assert.deepEqual(sonyKeyMap([{ name: 'PowerOff', value: 'P' }]), { power: 'P' });
+
+// --- Panasonic crypto: same output as an independent Python (pycryptodome) version ---
+const b64 = (b: number[]) => Buffer.from(b).toString('base64');
+const seven = '\x07'.repeat(12);
+const session = pana.sessionKeys(b64([...Array(16).keys()]));
+const sealed = pana.encrypt('<X_ApplicationId>abc</X_ApplicationId>', session, seven);
+assert.equal(sealed, 'palkPOGnGCPFLnjd0jjKjanHQl77m9JihXJdl6081OwHs538bM4JtUiZi73a9l2fAsklj4+ivZybYo+aixleHSzRAAOqSY7lbrlo09z5APU+MPTom1G7LTnVuFfXGBG/');
+assert.equal(pana.decrypt(sealed, session), '<X_ApplicationId>abc</X_ApplicationId>');
+const pin = pana.pinKeys(b64([...Array(16).keys()].map((i) => i + 100)));
+assert.equal(
+  pana.encrypt('<X_PinCode>1234</X_PinCode>', pin, seven),
+  '56cSrwHDoBSMqcPA0JtKMcdio0BBEA5Czh7P99teE6qLqkrG4HVE2xcc0I/ps/mb9o30AG3Azjkg9ccxXj/84vxEF+lwBv3v3V5NP9yFK9o=',
+);
 
 console.log('protocols: all checks passed');

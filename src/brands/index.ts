@@ -2,6 +2,8 @@ import type { Ask, Brand, Remote, Tv } from '../types';
 import { connectAndroidTv } from './androidtv';
 import { connectFireTv } from './firetv';
 import { connectLg } from './lg';
+import { connectPanasonic } from './panasonic';
+import { connectPhilips } from './philips';
 import { connectRoku } from './roku';
 import { connectSamsung } from './samsung';
 import { connectSony } from './sony';
@@ -17,6 +19,8 @@ const CONNECTORS: Record<Brand, (tv: Tv, ask: Ask) => Promise<Remote>> = {
   firetv: connectFireTv,
   vizio: connectVizio,
   sony: connectSony,
+  panasonic: connectPanasonic,
+  philips: connectPhilips,
 };
 
 export const connect = (tv: Tv, ask: Ask) => CONNECTORS[tv.brand](tv, ask);

@@ -1,7 +1,7 @@
 # TV Remote
 
 Finds TVs on your Wi-Fi (SSDP + mDNS) and controls them: power, volume, mute, arrows/OK, back, home.
-Supports Roku, Samsung (Tizen), LG (webOS), Google TV / Android TV, Fire TV, Vizio SmartCast and Sony Bravia.
+Supports Roku, Samsung (Tizen), LG (webOS), Google TV / Android TV (incl. TCL, Xiaomi, Philips, Hisense on Google TV), Fire TV, Vizio SmartCast, Sony Bravia, Panasonic Viera and older (non-Android) Philips.
 TVs the scan misses can be added by IP; the list is saved on the phone.
 
 ## Get it on the phone
@@ -37,6 +37,8 @@ Copy the APK to the phone and open it (allow "Install unknown apps" for your fil
 - **Google TV / Android TV:** the first time, the TV shows a 6-character code; type it in the app.
 - **Fire TV:** Settings → My Fire TV → Developer options → ADB debugging ON. First time, accept "Allow USB debugging?" on the TV (tick "Always allow").
 - **Vizio:** the first time, the TV shows a 4-digit PIN; type it in the app.
+- **Panasonic:** Menu → Network → TV Remote App Settings → On. 2019+ models show a 4-digit PIN the first time.
+- **Philips (non-Android):** nothing to set up; add it by IP. Android Philips: use Google TV.
 - **Sony (non-Google):** Settings → Network → Home network → IP control → Authentication "Normal and Pre-Shared Key", set a key, then type it in the app.
 
 The first Google TV or Fire TV connection makes the phone's key (about a minute, once).

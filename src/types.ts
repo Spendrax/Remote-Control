@@ -1,4 +1,4 @@
-export type Brand = 'roku' | 'samsung' | 'lg' | 'androidtv' | 'firetv' | 'vizio' | 'sony';
+export type Brand = 'roku' | 'samsung' | 'lg' | 'androidtv' | 'firetv' | 'vizio' | 'sony' | 'panasonic' | 'philips';
 
 export type Tv = { brand: Brand; ip: string };
 
