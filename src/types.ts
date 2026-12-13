@@ -1,6 +1,7 @@
 export type Brand = 'roku' | 'samsung' | 'lg' | 'androidtv' | 'firetv' | 'vizio' | 'sony' | 'panasonic' | 'philips';
 
-export type Tv = { brand: Brand; ip: string };
+/** `name` is the user's own label for the TV ("Living room"); brand + ip identify it. */
+export type Tv = { brand: Brand; ip: string; name?: string };
 
 export type Digit = 'num0' | 'num1' | 'num2' | 'num3' | 'num4' | 'num5' | 'num6' | 'num7' | 'num8' | 'num9';
 

@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BRAND_INFO } from '../brandInfo';
@@ -6,12 +7,14 @@ import { loadTvs, mergeTvs, sameTv, saveTvs } from '../savedTvs';
 import { colors } from '../theme';
 import type { Tv } from '../types';
 import { AddTvForm } from './AddTvForm';
+import { TextPrompt } from './TextPrompt';
 
 export function TvList({ onPick }: { onPick: (tv: Tv) => void }) {
   const [tvs, setTvs] = useState<Tv[]>([]);
   const [scanning, setScanning] = useState(false);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState('');
+  const [renaming, setRenaming] = useState<Tv | null>(null);
 
   useEffect(() => {
     loadTvs().then(setTvs);
@@ -58,20 +61,28 @@ export function TvList({ onPick }: { onPick: (tv: Tv) => void }) {
             key={`${tv.brand}@${tv.ip}`}
             onPress={() => onPick(tv)}
             accessibilityRole="button"
-            accessibilityLabel={`${info.label} TV at ${tv.ip}`}
+            accessibilityLabel={`${tv.name ?? info.label} TV at ${tv.ip}`}
             style={({ pressed }) => [styles.tv, pressed && styles.pressed]}
           >
             <View style={[styles.badge, { backgroundColor: info.color }]}>
               <Text style={styles.badgeText}>{info.label[0]}</Text>
             </View>
             <View style={styles.tvText}>
-              <Text style={styles.tvName}>{info.label}</Text>
-              <Text style={styles.tvIp}>{tv.ip}</Text>
+              <Text style={styles.tvName} numberOfLines={1}>{tv.name ?? info.label}</Text>
+              <Text style={styles.tvIp}>{tv.name ? `${info.label} · ${tv.ip}` : tv.ip}</Text>
             </View>
+            <Pressable
+              onPress={() => setRenaming(tv)}
+              accessibilityRole="button"
+              accessibilityLabel={`Rename ${tv.name ?? info.label} TV`}
+              hitSlop={12}
+            >
+              <MaterialCommunityIcons name="pencil-outline" size={20} color={colors.muted} />
+            </Pressable>
             <Pressable
               onPress={() => update((list) => list.filter((t) => !sameTv(t, tv)))}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${info.label} TV at ${tv.ip}`}
+              accessibilityLabel={`Remove ${tv.name ?? info.label} TV`}
               hitSlop={12}
             >
               <Text style={styles.remove}>✕</Text>
@@ -99,6 +110,21 @@ export function TvList({ onPick }: { onPick: (tv: Tv) => void }) {
             <Text style={styles.btnText}>Add by IP</Text>
           </Pressable>
         </View>
+      )}
+      {renaming && (
+        <TextPrompt
+          question={`Name this ${BRAND_INFO[renaming.brand].label} TV`}
+          initial={renaming.name ?? ''}
+          placeholder="Living room, Bedroom…"
+          okLabel="Save"
+          isCode={false}
+          allowEmpty // empty = back to the brand name
+          onCancel={() => setRenaming(null)}
+          onAnswer={(name) => {
+            update((list) => list.map((t) => (sameTv(t, renaming) ? { ...t, name: name || undefined } : t)));
+            setRenaming(null);
+          }}
+        />
       )}
     </ScrollView>
   );

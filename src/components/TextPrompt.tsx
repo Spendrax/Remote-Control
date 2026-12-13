@@ -2,12 +2,23 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../theme';
 
-type Props = { question: string; onAnswer: (answer: string) => void; onCancel: () => void };
+type Props = {
+  question: string;
+  onAnswer: (answer: string) => void;
+  onCancel: () => void;
+  okLabel?: string;
+  initial?: string;
+  placeholder?: string;
+  isCode?: boolean; // big spaced capitals, for pairing codes
+  allowEmpty?: boolean;
+};
 
-/** Popup asking for the code a TV shows while pairing (or Sony's pre-shared key). */
-export function CodePrompt({ question, onAnswer, onCancel }: Props) {
-  const [value, setValue] = useState('');
-  const submit = () => value.trim() && onAnswer(value);
+/** Popup with one text box: a pairing code, Sony's pre-shared key, or a TV's name. */
+export function TextPrompt({
+  question, onAnswer, onCancel, okLabel = 'Pair', initial = '', placeholder = 'Code', isCode = true, allowEmpty,
+}: Props) {
+  const [value, setValue] = useState(initial);
+  const submit = () => (allowEmpty || value.trim()) && onAnswer(value.trim());
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onCancel}>
@@ -15,15 +26,15 @@ export function CodePrompt({ question, onAnswer, onCancel }: Props) {
         <View style={styles.box}>
           <Text style={styles.question}>{question}</Text>
           <TextInput
-            style={styles.input}
+            style={[styles.input, !isCode && styles.plain]}
             value={value}
             onChangeText={setValue}
             onSubmitEditing={submit}
             autoFocus
-            autoCapitalize="characters"
+            autoCapitalize={isCode ? 'characters' : 'sentences'}
             autoCorrect={false}
             placeholderTextColor={colors.muted}
-            placeholder="Code"
+            placeholder={placeholder}
             accessibilityLabel={question}
           />
           <View style={styles.actions}>
@@ -31,7 +42,7 @@ export function CodePrompt({ question, onAnswer, onCancel }: Props) {
               <Text style={styles.cancel}>Cancel</Text>
             </Pressable>
             <Pressable onPress={submit} accessibilityRole="button" style={[styles.action, styles.okBtn]}>
-              <Text style={styles.ok}>Pair</Text>
+              <Text style={styles.ok}>{okLabel}</Text>
             </Pressable>
           </View>
         </View>
@@ -48,6 +59,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg, color: colors.text, fontSize: 24, letterSpacing: 4, textAlign: 'center',
     borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.border,
   },
+  plain: { fontSize: 18, letterSpacing: 0, textAlign: 'left' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
   action: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 10 },
   okBtn: { backgroundColor: colors.accent },

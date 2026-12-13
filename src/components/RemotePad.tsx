@@ -6,7 +6,7 @@ import { tick } from '../haptics';
 import { colors } from '../theme';
 import type { Key, Tv } from '../types';
 import { useRemote } from '../useRemote';
-import { CodePrompt } from './CodePrompt';
+import { TextPrompt } from './TextPrompt';
 import { DPad } from './DPad';
 import { KeyButton, type IconName } from './KeyButton';
 import { NumPad } from './NumPad';
@@ -72,9 +72,9 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
         <KeyButton icon="chevron-left" a11y="Back to TV list" onPress={onExit} size={48} color="transparent" />
         <View style={styles.titleBox}>
           <View style={[styles.dot, { backgroundColor: remote ? '#22c55e' : error ? colors.danger : colors.muted }]} />
-          <View>
-            <Text style={styles.title}>{info.label}</Text>
-            <Text style={styles.ip}>{tv.ip}</Text>
+          <View style={styles.titleText}>
+            <Text style={styles.title} numberOfLines={1}>{tv.name ?? info.label}</Text>
+            <Text style={styles.ip}>{tv.name ? `${info.label} · ${tv.ip}` : tv.ip}</Text>
           </View>
         </View>
         <KeyButton icon="power" a11y="Power" onPress={() => press('power')} disabled={disabled('power')} size={60} iconColor={colors.danger} />
@@ -129,7 +129,7 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
       <View style={styles.row}>{EXTRAS.map((b) => key(b, 0, 96, 50))}</View>
 
       {question && (
-        <CodePrompt
+        <TextPrompt
           question={question.text}
           onAnswer={(a) => {
             question.resolve(a);
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 8 },
   titleBox: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
+  titleText: { flexShrink: 1 }, // lets a long TV name end in … instead of pushing the power button off
   title: { color: colors.text, fontSize: 20, fontWeight: '700' },
   ip: { color: colors.muted, fontSize: 13 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', padding: 12, borderRadius: 14, backgroundColor: colors.card },
