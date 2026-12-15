@@ -28,3 +28,11 @@ export async function loadLastTv(): Promise<Tv | null> {
   const [last, tvs] = await Promise.all([SecureStore.getItemAsync(LAST), loadTvs()]);
   return tvs.find((t) => `${t.brand}@${t.ip}` === last) ?? null; // gone from the list = don't reopen it
 }
+
+/** Changes one saved TV (found by brand + ip) and returns the updated TV. */
+export async function updateTv(tv: Tv, patch: Partial<Tv>): Promise<Tv> {
+  const next = { ...tv, ...patch };
+  const tvs = await loadTvs();
+  await saveTvs(tvs.map((t) => (sameTv(t, tv) ? next : t)));
+  return next;
+}

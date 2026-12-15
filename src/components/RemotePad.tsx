@@ -40,9 +40,9 @@ const APPS: [Key, IconName, string, string][] = [
   ['youtube', 'youtube', 'YouTube', '#ff0033'],
 ];
 
-export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
+export function RemotePad({ tv, onExit, onTvChange }: { tv: Tv; onExit: () => void; onTvChange: (tv: Tv) => void }) {
   const info = BRAND_INFO[tv.brand];
-  const { remote, connecting, error, question, setQuestion, press, disabled, typeText } = useRemote(tv);
+  const { remote, connecting, status, error, question, setQuestion, press, disabled, typeText, wakeUp } = useRemote(tv, onTvChange);
   const [mode, setMode] = useState<Mode>('arrows');
   const [typing, setTyping] = useState(false);
   useVolumeKeys(!disabled('volUp'), () => press('volUp'), () => press('volDown'));
@@ -69,7 +69,7 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
   const rows = [
     ROW.top, ROW.toggle, ROW.controls, ROW.media, ROW.extras,
     ...(apps.length ? [ROW.apps] : []),
-    ...(connecting ? [ROW.banner] : []),
+    ...(connecting || status ? [ROW.banner] : []),
     ...(error ? [ROW.banner] : []),
   ];
   const fixed = rows.reduce((sum, h) => sum + h + GAP, GAP); // one gap per row, plus the pad's
@@ -86,13 +86,20 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
             <Text style={styles.ip}>{tv.name ? `${info.label} · ${tv.ip}` : tv.ip}</Text>
           </View>
         </View>
-        <KeyButton icon="power" a11y="Power" onPress={() => press('power')} disabled={disabled('power')} size={60} iconColor={colors.danger} />
+        <KeyButton
+          icon="power"
+          a11y={remote ? 'Power' : 'Turn the TV on'}
+          onPress={() => (remote ? press('power') : wakeUp())}
+          disabled={remote ? disabled('power') : !tv.mac || connecting}
+          size={60}
+          iconColor={colors.danger}
+        />
       </View>
 
-      {connecting && (
+      {(connecting || !!status) && (
         <View style={styles.banner}>
           <ActivityIndicator color={colors.text} />
-          <Text style={styles.bannerText}>Connecting… {info.setup}. The first time can take up to a minute.</Text>
+          <Text style={styles.bannerText}>{status || `Connecting… ${info.setup}. The first time can take up to a minute.`}</Text>
         </View>
       )}
       {!!error && (

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import forge from 'node-forge';
 import { adbPublicKey, adbSign, googleTvSecret, makeCert } from '../src/crypto/keys';
 import { textToKeycodes } from '../src/brands/androidKeycodes';
+import { magicPacket } from '../src/net/magicPacket';
 import { sonyKeyMap } from '../src/brands/sonyCodes';
 import * as pana from '../src/crypto/panasonic';
 import { brandOfMdns, mdnsQuery } from '../src/mdns';
@@ -108,5 +109,12 @@ assert.equal(
 
 // --- typing on Android TV: a=29, space=62, digits from 7, unsupported characters skipped ---
 assert.deepEqual(textToKeycodes('Ab 1!'), [29, 30, 62, 8]);
+
+// --- Wake-on-LAN packet: 6 × FF then the MAC 16 times ---
+const magic = magicPacket('AA:bb:01:02:03:04');
+assert.equal(magic.length, 102);
+assert.deepEqual([...magic.slice(0, 12)], [255, 255, 255, 255, 255, 255, 0xaa, 0xbb, 1, 2, 3, 4]);
+assert.deepEqual([...magic.slice(96)], [0xaa, 0xbb, 1, 2, 3, 4]);
+assert.throws(() => magicPacket('nope'), /Bad MAC/);
 
 console.log('protocols: all checks passed');

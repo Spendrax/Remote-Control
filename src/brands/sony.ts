@@ -30,8 +30,14 @@ export async function connectSony(tv: Tv, ask: Ask): Promise<Remote> {
   let saved = await loadToken(tv);
   const psk = saved ?? (await ask('Enter the Pre-Shared Key you set on the TV (Settings → Network → IP control)')).trim();
   const codes = await loadCodes(tv, psk);
+  const system = await fetch(`http://${tv.ip}/sony/system`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Auth-PSK': psk },
+    body: JSON.stringify({ method: 'getSystemInformation', params: [], id: 1, version: '1.0' }),
+  }).then((r) => r.json(), () => null);
 
   return {
+    mac: system?.result?.[0]?.macAddr,
     keys: keysOf(codes),
     async send(key) {
       const res = await fetch(`http://${tv.ip}/sony/IRCC`, {

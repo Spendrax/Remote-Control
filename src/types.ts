@@ -1,7 +1,10 @@
 export type Brand = 'roku' | 'samsung' | 'lg' | 'androidtv' | 'firetv' | 'vizio' | 'sony' | 'panasonic' | 'philips';
 
-/** `name` is the user's own label for the TV ("Living room"); brand + ip identify it. */
-export type Tv = { brand: Brand; ip: string; name?: string };
+/**
+ * `name` is the user's own label for the TV ("Living room"); brand + ip identify it.
+ * `mac` is learned while connected, to wake the TV with Wake-on-LAN once it's off.
+ */
+export type Tv = { brand: Brand; ip: string; name?: string; mac?: string };
 
 export type Digit = 'num0' | 'num1' | 'num2' | 'num3' | 'num4' | 'num5' | 'num6' | 'num7' | 'num8' | 'num9';
 
@@ -22,6 +25,8 @@ export type Remote = {
   send(key: Key): Promise<void>;
   /** Types text into the TV's focused search box. Missing on TVs that can't receive text. */
   typeText?(text: string): Promise<void>;
+  /** The TV's network (MAC) address, when the TV tells it. */
+  mac?: string;
   close(): void;
 };
 

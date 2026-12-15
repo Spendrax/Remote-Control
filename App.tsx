@@ -25,7 +25,7 @@ export default function App() {
 
   return (
     <View style={styles.container}>
-      {ready && (tv ? <RemotePad tv={tv} onExit={() => setTv(null)} /> : <TvList onPick={pick} />)}
+      {ready && (tv ? <RemotePad tv={tv} onExit={() => setTv(null)} onTvChange={pick} /> : <TvList onPick={pick} />)}
       <StatusBar style="light" />
     </View>
   );

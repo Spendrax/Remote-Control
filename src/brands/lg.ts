@@ -15,7 +15,7 @@ const MANIFEST = {
   appVersion: '1.0',
   permissions: [
     'CONTROL_POWER', 'CONTROL_AUDIO', 'CONTROL_INPUT_JOYSTICK',
-    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST', 'CONTROL_INPUT_TEXT',
+    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST', 'CONTROL_INPUT_TEXT', 'READ_UPDATE_INFO',
   ],
 };
 
@@ -64,8 +64,11 @@ export async function connectLg(tv: Tv): Promise<Remote> {
 
   const { socketPath } = await call({ type: 'request', uri: 'ssap://com.webos.service.networkinput/getPointerInputSocket' });
   const pointer = await open(socketPath);
+  // webOS reports its MAC as "device_id" here (needed for Wake-on-LAN, with "Mobile TV On" set on the TV).
+  const sw = await call({ type: 'request', uri: 'ssap://com.webos.service.update/getCurrentSWInformation' }).catch(() => null);
 
   return {
+    mac: sw?.device_id,
     keys: ['power', ...keysOf(BUTTONS)],
     async send(key) {
       if (key === 'power') {
