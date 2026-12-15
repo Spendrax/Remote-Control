@@ -16,6 +16,9 @@ export async function connectRoku(tv: Tv): Promise<Remote> {
       const res = await fetch(`http://${tv.ip}:8060/keypress/${codeFor(KEYS, key)}`, { method: 'POST' });
       if (!res.ok) throw new Error(`Roku answered ${res.status}`);
     },
+    async typeText(text) {
+      for (const c of text) await fetch(`http://${tv.ip}:8060/keypress/Lit_${encodeURIComponent(c)}`, { method: 'POST' });
+    },
     close() {},
   };
 }

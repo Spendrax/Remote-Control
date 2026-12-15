@@ -40,6 +40,11 @@ export async function connectFireTv(tv: Tv): Promise<Remote> {
               async send(key) {
                 write(packet(CMD.OPEN, nextStream++, 0, `shell:input keyevent ${codeFor(ANDROID_KEYCODES, key)}\0`));
               },
+              async typeText(text) {
+                // `input text` wants %s for spaces; single quotes keep the shell from reading the rest.
+                const arg = text.replace(/ /g, '%s').replace(/'/g, `'\\''`);
+                write(packet(CMD.OPEN, nextStream++, 0, `shell:input text '${arg}'\0`));
+              },
               close: () => conn?.close(),
             });
           } else if (cmd === CMD.WRTE) {

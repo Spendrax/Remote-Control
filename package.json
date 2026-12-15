@@ -14,7 +14,8 @@
     "react": "19.3.0",
     "react-native": "0.88.2",
     "react-native-tcp-socket": "^6.4.3",
-    "react-native-udp": "^4.1.7"
+    "react-native-udp": "^4.1.7",
+    "react-native-volume-manager": "^2.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

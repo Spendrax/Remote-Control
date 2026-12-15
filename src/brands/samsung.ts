@@ -46,6 +46,13 @@ export async function connectSamsung(tv: Tv): Promise<Remote> {
         params: { Cmd: 'Click', DataOfCmd: codeFor(KEYS, key), Option: 'false', TypeOfRemote: 'SendRemoteKey' },
       }));
     },
+    async typeText(text) {
+      const utf8 = String.fromCharCode(...new TextEncoder().encode(text));
+      ws.send(JSON.stringify({
+        method: 'ms.remote.control',
+        params: { Cmd: btoa(utf8), DataOfCmd: 'base64', TypeOfRemote: 'SendInputString' },
+      }));
+    },
     close: () => ws.close(),
   };
 }

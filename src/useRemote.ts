@@ -36,6 +36,10 @@ export function useRemote(tv: Tv) {
     remote?.send(key).catch((e) => setError(message(e)));
   };
   const disabled = (key: Key) => !remote?.keys.includes(key);
+  const typeText = (text: string) => {
+    setError('');
+    remote?.typeText?.(text).catch((e) => setError(message(e)));
+  };
 
-  return { remote, connecting, error, question, setQuestion, press, disabled };
+  return { remote, connecting, error, question, setQuestion, press, disabled, typeText };
 }

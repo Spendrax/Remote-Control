@@ -50,6 +50,15 @@ export async function connectSony(tv: Tv, ask: Ask): Promise<Remote> {
       if (!res.ok) throw new Error(`Sony answered ${res.status}`);
       if (!saved) await saveToken(tv, (saved = psk)); // only remember a key the TV accepted
     },
+    async typeText(text) {
+      const res = await fetch(`http://${tv.ip}/sony/appControl`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Auth-PSK': psk },
+        body: JSON.stringify({ method: 'setTextForm', params: [text], id: 1, version: '1.0' }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.error) throw new Error("This Sony can't receive typed text — open a search box on the TV first");
+    },
     close() {},
   };
 }

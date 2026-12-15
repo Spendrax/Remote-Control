@@ -19,3 +19,12 @@ export const saveTvs = (tvs: Tv[]) => SecureStore.setItemAsync(KEY, JSON.stringi
 /** Adds the new TVs that aren't in the list yet. */
 export const mergeTvs = (list: Tv[], extra: Tv[]) =>
   extra.reduce((out, tv) => (out.some((t) => sameTv(t, tv)) ? out : [...out, tv]), list);
+
+// The TV the remote was last opened on, so the app can start straight on it.
+const LAST = 'last_tv';
+export const saveLastTv = (tv: Tv | null) =>
+  tv ? SecureStore.setItemAsync(LAST, `${tv.brand}@${tv.ip}`) : SecureStore.deleteItemAsync(LAST);
+export async function loadLastTv(): Promise<Tv | null> {
+  const [last, tvs] = await Promise.all([SecureStore.getItemAsync(LAST), loadTvs()]);
+  return tvs.find((t) => `${t.brand}@${t.ip}` === last) ?? null; // gone from the list = don't reopen it
+}

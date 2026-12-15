@@ -20,6 +20,8 @@ export type Remote = {
   /** Keys this TV understands; the pad greys out the rest. */
   keys: Key[];
   send(key: Key): Promise<void>;
+  /** Types text into the TV's focused search box. Missing on TVs that can't receive text. */
+  typeText?(text: string): Promise<void>;
   close(): void;
 };
 

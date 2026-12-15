@@ -6,11 +6,13 @@ import { tick } from '../haptics';
 import { colors } from '../theme';
 import type { Key, Tv } from '../types';
 import { useRemote } from '../useRemote';
+import { useVolumeKeys } from '../useVolumeKeys';
 import { TextPrompt } from './TextPrompt';
 import { DPad } from './DPad';
 import { KeyButton, type IconName } from './KeyButton';
 import { NumPad } from './NumPad';
 import { Rocker } from './Rocker';
+import { Touchpad } from './Touchpad';
 
 // [key, icon, screen-reader label]
 type Btn = [Key, IconName, string];
@@ -28,6 +30,11 @@ const EXTRAS: Btn[] = [
 const ROW = { top: 60, banner: 52, apps: 56, toggle: 50, controls: 160, media: 50, extras: 50 };
 const GAP = 8;
 
+type Mode = 'arrows' | 'swipe' | 'numbers';
+const MODES: [Mode, IconName, string][] = [
+  ['arrows', 'gamepad', 'Arrows'], ['swipe', 'gesture-swipe', 'Swipe'], ['numbers', 'dialpad', '123'],
+];
+
 const APPS: [Key, IconName, string, string][] = [
   ['netflix', 'netflix', 'Netflix', '#e50914'],
   ['youtube', 'youtube', 'YouTube', '#ff0033'],
@@ -35,8 +42,10 @@ const APPS: [Key, IconName, string, string][] = [
 
 export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
   const info = BRAND_INFO[tv.brand];
-  const { remote, connecting, error, question, setQuestion, press, disabled } = useRemote(tv);
-  const [numbers, setNumbers] = useState(false);
+  const { remote, connecting, error, question, setQuestion, press, disabled, typeText } = useRemote(tv);
+  const [mode, setMode] = useState<Mode>('arrows');
+  const [typing, setTyping] = useState(false);
+  useVolumeKeys(!disabled('volUp'), () => press('volUp'), () => press('volDown'));
   const [height, setHeight] = useState(0);
 
   const key = ([k, icon, a11y]: Btn, size: number, width?: number, height?: number) => (
@@ -94,22 +103,27 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
 
       {apps.length > 0 && <View style={styles.row}>{apps}</View>}
 
-      <View style={styles.toggle} accessibilityRole="tablist">
-        {[false, true].map((num) => (
-          <Pressable
-            key={String(num)}
-            onPress={() => setNumbers(num)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: numbers === num }}
-            style={[styles.tab, numbers === num && styles.tabOn]}
-          >
-            <MaterialCommunityIcons name={num ? 'dialpad' : 'gamepad'} size={20} color={colors.text} />
-            <Text style={styles.tabText}>{num ? 'Numbers' : 'Navigation'}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.modeRow}>
+        <View style={styles.toggle} accessibilityRole="tablist">
+          {MODES.map(([m, icon, label]) => (
+            <Pressable
+              key={m}
+              onPress={() => setMode(m)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: mode === m }}
+              style={[styles.tab, mode === m && styles.tabOn]}
+            >
+              <MaterialCommunityIcons name={icon} size={18} color={colors.text} />
+              <Text style={styles.tabText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <KeyButton icon="keyboard-outline" a11y="Type on the TV" onPress={() => setTyping(true)} disabled={!remote?.typeText} size={48} />
       </View>
 
-      {numbers ? <NumPad size={padSize} press={press} disabled={disabled} /> : <DPad size={padSize} press={press} disabled={disabled} />}
+      {mode === 'arrows' && <DPad size={padSize} press={press} disabled={disabled} />}
+      {mode === 'swipe' && <Touchpad size={padSize} press={press} disabled={!remote} />}
+      {mode === 'numbers' && <NumPad size={padSize} press={press} disabled={disabled} />}
 
       <View style={styles.controls}>
         <Rocker
@@ -128,6 +142,19 @@ export function RemotePad({ tv, onExit }: { tv: Tv; onExit: () => void }) {
       <View style={styles.row}>{MEDIA.map((b) => key(b, 0, 74, 50))}</View>
       <View style={styles.row}>{EXTRAS.map((b) => key(b, 0, 96, 50))}</View>
 
+      {typing && (
+        <TextPrompt
+          question="Type on the TV (open its search box first)"
+          placeholder="Search…"
+          okLabel="Send"
+          isCode={false}
+          onCancel={() => setTyping(false)}
+          onAnswer={(text) => {
+            typeText(text);
+            setTyping(false);
+          }}
+        />
+      )}
       {question && (
         <TextPrompt
           question={question.text}
@@ -164,7 +191,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   appText: { color: colors.text, fontSize: 16, fontWeight: '700' },
   toggle: { flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 999 },
+  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 999 },
   tabOn: { backgroundColor: colors.accent },
   tabText: { color: colors.text, fontWeight: '600' },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 10 }, // 64 + 10 + 176 + 10 + 64 = 324: fits a 360dp phone minus padding

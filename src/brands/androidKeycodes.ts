@@ -9,3 +9,17 @@ export const ANDROID_KEYCODES: KeyMap<number> = {
   guide: 172, info: 165, subtitles: 175,
   num0: 7, num1: 8, num2: 9, num3: 10, num4: 11, num5: 12, num6: 13, num7: 14, num8: 15, num9: 16,
 };
+
+// Characters an Android TV accepts as plain key presses (no Shift). Letters go lowercase: TV search ignores case.
+const CHAR_CODES: Record<string, number> = {
+  ' ': 62, '.': 56, ',': 55, '@': 77, '-': 69, '/': 76, "'": 75, '=': 70, ';': 74, '[': 71, ']': 72,
+  ...Object.fromEntries(Array.from('abcdefghijklmnopqrstuvwxyz', (c, i) => [c, 29 + i])),
+  ...Object.fromEntries(Array.from('0123456789', (c, i) => [c, 7 + i])),
+};
+
+/** Text → Android key codes, skipping characters that would need Shift or a special keyboard. */
+export const textToKeycodes = (text: string) =>
+  Array.from(text.toLowerCase()).reduce<number[]>(
+    (codes, c) => (CHAR_CODES[c] === undefined ? codes : [...codes, CHAR_CODES[c]]),
+    [],
+  );

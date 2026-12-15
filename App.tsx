@@ -1,17 +1,31 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { RemotePad } from './src/components/RemotePad';
 import { TvList } from './src/components/TvList';
+import { loadLastTv, saveLastTv } from './src/savedTvs';
 import { colors } from './src/theme';
 import type { Tv } from './src/types';
 
 export default function App() {
   const [tv, setTv] = useState<Tv | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // Start straight on the TV used last time (the back arrow still leads to the list).
+  useEffect(() => {
+    loadLastTv()
+      .then(setTv, () => {})
+      .finally(() => setReady(true));
+  }, []);
+
+  const pick = (next: Tv) => {
+    setTv(next);
+    saveLastTv(next);
+  };
 
   return (
     <View style={styles.container}>
-      {tv ? <RemotePad tv={tv} onExit={() => setTv(null)} /> : <TvList onPick={setTv} />}
+      {ready && (tv ? <RemotePad tv={tv} onExit={() => setTv(null)} /> : <TvList onPick={pick} />)}
       <StatusBar style="light" />
     </View>
   );

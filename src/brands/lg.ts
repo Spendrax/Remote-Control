@@ -15,7 +15,7 @@ const MANIFEST = {
   appVersion: '1.0',
   permissions: [
     'CONTROL_POWER', 'CONTROL_AUDIO', 'CONTROL_INPUT_JOYSTICK',
-    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST',
+    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST', 'CONTROL_INPUT_TEXT',
   ],
 };
 
@@ -74,6 +74,9 @@ export async function connectLg(tv: Tv): Promise<Remote> {
       }
       if (pointer.readyState !== WebSocket.OPEN) throw new Error('Disconnected — reconnect');
       pointer.send(`type:button\nname:${codeFor(BUTTONS, key)}\n\n`);
+    },
+    async typeText(text) {
+      await call({ type: 'request', uri: 'ssap://com.webos.service.ime/insertText', payload: { text, replace: false } });
     },
     close() {
       pointer.close();

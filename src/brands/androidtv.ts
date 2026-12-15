@@ -4,7 +4,7 @@ import { decode, encode, frame, unframe, type Field } from '../net/protobuf';
 import { concat, openTls, type TlsConnection } from '../net/tls';
 import { clearToken, loadToken, saveToken } from '../tokens';
 import { codeFor, keysOf, type Ask, type Remote, type Tv } from '../types';
-import { ANDROID_KEYCODES } from './androidKeycodes';
+import { ANDROID_KEYCODES, textToKeycodes } from './androidKeycodes';
 
 // Google TV / Android TV "remote protocol v2" (what the Google TV app on phones uses).
 // Pairing on port 6467 (TV shows a 6-character code), then key presses on port 6466.
@@ -119,6 +119,9 @@ export async function connectAndroidTv(tv: Tv, ask: Ask): Promise<Remote> {
     keys: keysOf(ANDROID_KEYCODES),
     async send(key) {
       remote.send([[10, [[1, codeFor(ANDROID_KEYCODES, key)], [2, 3 /* short press */]]]]);
+    },
+    async typeText(text) {
+      textToKeycodes(text).forEach((code) => remote.send([[10, [[1, code], [2, 3]]]]));
     },
     close: remote.close,
   };

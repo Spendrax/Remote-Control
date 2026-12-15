@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import forge from 'node-forge';
 import { adbPublicKey, adbSign, googleTvSecret, makeCert } from '../src/crypto/keys';
+import { textToKeycodes } from '../src/brands/androidKeycodes';
 import { sonyKeyMap } from '../src/brands/sonyCodes';
 import * as pana from '../src/crypto/panasonic';
 import { brandOfMdns, mdnsQuery } from '../src/mdns';
@@ -104,5 +105,8 @@ assert.equal(
   pana.encrypt('<X_PinCode>1234</X_PinCode>', pin, seven),
   '56cSrwHDoBSMqcPA0JtKMcdio0BBEA5Czh7P99teE6qLqkrG4HVE2xcc0I/ps/mb9o30AG3Azjkg9ccxXj/84vxEF+lwBv3v3V5NP9yFK9o=',
 );
+
+// --- typing on Android TV: a=29, space=62, digits from 7, unsupported characters skipped ---
+assert.deepEqual(textToKeycodes('Ab 1!'), [29, 30, 62, 8]);
 
 console.log('protocols: all checks passed');
