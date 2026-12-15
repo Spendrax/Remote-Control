@@ -7,4 +7,4 @@ export const colors = {
   muted: '#94a3b8',
   accent: '#6366f1',
   danger: '#ef4444',
-};
+} as const; // literal types, so the home-screen widget accepts these as hex colors
