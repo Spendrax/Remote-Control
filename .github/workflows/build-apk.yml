@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write # to create the release
 
+# A newer push cancels the build of an older one, so the newest release is always the newest code.
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest # has the Android SDK preinstalled
