@@ -89,6 +89,11 @@ export function useRemote(tv: Tv, onTvChange: (tv: Tv) => void) {
     remote?.typeText?.(text).catch((e) => setError(message(e)));
   };
 
+  const launchApp = (id: string) => {
+    setError('');
+    remote?.launchApp?.(id).catch((e) => setError(message(e)));
+  };
+
   /** Power while disconnected: Wake-on-LAN, then reconnect once the TV has had time to start. */
   const wakeUp = async () => {
     if (!tv.mac) return;
@@ -103,5 +108,5 @@ export function useRemote(tv: Tv, onTvChange: (tv: Tv) => void) {
     }
   };
 
-  return { remote, connecting, status, error, question, setQuestion, press, disabled, typeText, wakeUp };
+  return { remote, connecting, status, error, question, setQuestion, press, disabled, typeText, launchApp, wakeUp };
 }

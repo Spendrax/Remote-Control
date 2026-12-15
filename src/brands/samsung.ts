@@ -1,6 +1,6 @@
 import { openSocket, type Socket } from '../net/socket';
 import { loadToken, saveToken } from '../tokens';
-import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
+import { codeFor, keysOf, type KeyMap, type Remote, type Tv, type TvApp } from '../types';
 
 const KEYS: KeyMap<string> = {
   power: 'KEY_POWER', volUp: 'KEY_VOLUP', volDown: 'KEY_VOLDOWN', mute: 'KEY_MUTE',
@@ -41,9 +41,32 @@ export async function connectSamsung(tv: Tv): Promise<Remote> {
     e.message === 'Pairing refused on the TV' ? Promise.reject(e) : join(tv, `wss://${tv.ip}:8002`, token),
   );
 
+  // App list arrives as an event on the same channel; app_type 2 apps open by deep link, others natively.
+  let appTypes = new Map<string, number>();
+  let gotApps: ((apps: TvApp[]) => void) | null = null;
+  ws.onmessage = (text) => {
+    const msg = JSON.parse(text);
+    if (msg.event !== 'ed.installedApp.get' || !gotApps) return;
+    const list: { appId: string; name: string; app_type: number }[] = msg.data?.data ?? [];
+    appTypes = new Map(list.map((a) => [a.appId, a.app_type]));
+    gotApps(list.reduce<TvApp[]>((apps, a) => [...apps, { id: a.appId, name: a.name }], []));
+    gotApps = null;
+  };
+  const emit = (event: string, data?: object) =>
+    ws.send(JSON.stringify({ method: 'ms.channel.emit', params: { event, to: 'host', ...(data && { data }) } }));
+
   return {
     keys: keysOf(KEYS),
     mac: info?.device?.wifiMac,
+    listApps: () =>
+      new Promise<TvApp[]>((resolve, reject) => {
+        gotApps = resolve;
+        emit('ed.installedApp.get');
+        setTimeout(() => reject(new Error("The Samsung TV didn't send its app list")), 5000);
+      }),
+    async launchApp(id) {
+      emit('ed.apps.launch', { appId: id, action_type: appTypes.get(id) === 2 ? 'DEEP_LINK' : 'NATIVE_LAUNCH' });
+    },
     async send(key) {
       if (!ws.isOpen()) throw new Error('Disconnected — reconnect');
       ws.send(JSON.stringify({

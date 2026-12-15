@@ -25,10 +25,15 @@ export type Remote = {
   send(key: Key): Promise<void>;
   /** Types text into the TV's focused search box. Missing on TVs that can't receive text. */
   typeText?(text: string): Promise<void>;
+  /** Installed apps, and opening one. Missing on TVs that can't list them. */
+  listApps?(): Promise<TvApp[]>;
+  launchApp?(id: string): Promise<void>;
   /** The TV's network (MAC) address, when the TV tells it. */
   mac?: string;
   close(): void;
 };
+
+export type TvApp = { id: string; name: string };
 
 /** Shows a question to the user (a PIN on the TV, a pre-shared key…) and resolves with their answer. */
 export type Ask = (question: string) => Promise<string>;

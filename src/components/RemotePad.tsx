@@ -8,6 +8,7 @@ import type { Key, Tv } from '../types';
 import { useRemote } from '../useRemote';
 import { useVolumeKeys } from '../useVolumeKeys';
 import { TextPrompt } from './TextPrompt';
+import { AppsSheet } from './AppsSheet';
 import { DPad } from './DPad';
 import { KeyButton, type IconName } from './KeyButton';
 import { NumPad } from './NumPad';
@@ -42,9 +43,10 @@ const APPS: [Key, IconName, string, string][] = [
 
 export function RemotePad({ tv, onExit, onTvChange }: { tv: Tv; onExit: () => void; onTvChange: (tv: Tv) => void }) {
   const info = BRAND_INFO[tv.brand];
-  const { remote, connecting, status, error, question, setQuestion, press, disabled, typeText, wakeUp } = useRemote(tv, onTvChange);
+  const { remote, connecting, status, error, question, setQuestion, press, disabled, typeText, launchApp, wakeUp } = useRemote(tv, onTvChange);
   const [mode, setMode] = useState<Mode>('arrows');
   const [typing, setTyping] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   useVolumeKeys(!disabled('volUp'), () => press('volUp'), () => press('volDown'));
   const [height, setHeight] = useState(0);
 
@@ -59,11 +61,18 @@ export function RemotePad({ tv, onExit, onTvChange }: { tv: Tv; onExit: () => vo
         : [
             ...out,
             <Pressable key={k} onPressIn={tick} onPress={() => press(k)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.app, pressed && styles.pressed]}>
-              <MaterialCommunityIcons name={icon} size={26} color={tint} />
-              <Text style={styles.appText}>{label}</Text>
+              <MaterialCommunityIcons name={icon} size={24} color={tint} />
+              <Text style={styles.appText} numberOfLines={1}>{label}</Text>
             </Pressable>,
           ],
-    [],
+    remote?.listApps
+      ? [
+          <Pressable key="all" onPressIn={tick} onPress={() => setBrowsing(true)} accessibilityRole="button" accessibilityLabel="All apps" style={({ pressed }) => [styles.app, pressed && styles.pressed]}>
+            <MaterialCommunityIcons name="apps" size={24} color={colors.text} />
+            <Text style={styles.appText}>Apps</Text>
+          </Pressable>,
+        ]
+      : [],
   );
 
   const rows = [
@@ -108,7 +117,7 @@ export function RemotePad({ tv, onExit, onTvChange }: { tv: Tv; onExit: () => vo
         </View>
       )}
 
-      {apps.length > 0 && <View style={styles.row}>{apps}</View>}
+      {apps.length > 0 && <View style={[styles.row, styles.appsRow]}>{apps}</View>}
 
       <View style={styles.modeRow}>
         <View style={styles.toggle} accessibilityRole="tablist">
@@ -149,6 +158,16 @@ export function RemotePad({ tv, onExit, onTvChange }: { tv: Tv; onExit: () => vo
       <View style={styles.row}>{MEDIA.map((b) => key(b, 0, 74, 50))}</View>
       <View style={styles.row}>{EXTRAS.map((b) => key(b, 0, 96, 50))}</View>
 
+      {browsing && remote?.listApps && (
+        <AppsSheet
+          load={remote.listApps}
+          onClose={() => setBrowsing(false)}
+          onLaunch={(app) => {
+            launchApp(app.id);
+            setBrowsing(false);
+          }}
+        />
+      )}
       {typing && (
         <TextPrompt
           question="Type on the TV (open its search box first)"
@@ -191,9 +210,10 @@ const styles = StyleSheet.create({
   errorBanner: { backgroundColor: '#7f1d1d' },
   bannerText: { color: colors.text, flex: 1, fontSize: 14 },
   row: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
+  appsRow: { alignSelf: 'stretch' },
   app: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 20,
-    borderRadius: 18, backgroundColor: colors.raised,
+    flex: 1, maxWidth: 160, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingVertical: 14, paddingHorizontal: 8, borderRadius: 18, backgroundColor: colors.raised,
   },
   pressed: { opacity: 0.7 },
   appText: { color: colors.text, fontSize: 16, fontWeight: '700' },

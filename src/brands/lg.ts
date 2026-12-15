@@ -1,6 +1,6 @@
 import { openSocket } from '../net/socket';
 import { loadToken, saveToken } from '../tokens';
-import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
+import { codeFor, keysOf, type KeyMap, type Remote, type Tv, type TvApp } from '../types';
 
 // Button names on webOS's pointer input socket. Power goes through ssap instead.
 const BUTTONS: KeyMap<string> = {
@@ -16,7 +16,7 @@ const MANIFEST = {
   appVersion: '1.0',
   permissions: [
     'CONTROL_POWER', 'CONTROL_AUDIO', 'CONTROL_INPUT_JOYSTICK',
-    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST', 'CONTROL_INPUT_TEXT', 'READ_UPDATE_INFO',
+    'CONTROL_MOUSE_AND_KEYBOARD', 'CONTROL_INPUT_TV', 'READ_INPUT_DEVICE_LIST', 'CONTROL_INPUT_TEXT', 'READ_UPDATE_INFO', 'READ_INSTALLED_APPS', 'LAUNCH',
   ],
 };
 
@@ -72,6 +72,13 @@ export async function connectLg(tv: Tv): Promise<Remote> {
       }
       if (!pointer.isOpen()) throw new Error('Disconnected — reconnect');
       pointer.send(`type:button\nname:${codeFor(BUTTONS, key)}\n\n`);
+    },
+    async listApps() {
+      const { launchPoints = [] } = await call({ type: 'request', uri: 'ssap://com.webos.applicationManager/listLaunchPoints' });
+      return launchPoints.reduce((apps: TvApp[], p: { id: string; title: string }) => [...apps, { id: p.id, name: p.title }], []);
+    },
+    async launchApp(id) {
+      await call({ type: 'request', uri: 'ssap://system.launcher/launch', payload: { id } });
     },
     async typeText(text) {
       await call({ type: 'request', uri: 'ssap://com.webos.service.ime/insertText', payload: { text, replace: false } });

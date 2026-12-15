@@ -1,4 +1,5 @@
-import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
+import { unescapeXml } from '../net/xml';
+import { codeFor, keysOf, type KeyMap, type Remote, type Tv, type TvApp } from '../types';
 
 const KEYS: KeyMap<string> = {
   power: 'Power', volUp: 'VolumeUp', volDown: 'VolumeDown', mute: 'VolumeMute',
@@ -20,6 +21,16 @@ export async function connectRoku(tv: Tv): Promise<Remote> {
     },
     async typeText(text) {
       for (const c of text) await fetch(`http://${tv.ip}:8060/keypress/Lit_${encodeURIComponent(c)}`, { method: 'POST' });
+    },
+    async listApps() {
+      const xml = await fetch(`http://${tv.ip}:8060/query/apps`).then((r) => r.text());
+      return [...xml.matchAll(/<app id="([^"]+)"[^>]*>([^<]*)<\/app>/g)].reduce<TvApp[]>(
+        (apps, [, id, name]) => [...apps, { id, name: unescapeXml(name) }],
+        [],
+      );
+    },
+    async launchApp(id) {
+      await fetch(`http://${tv.ip}:8060/launch/${encodeURIComponent(id)}`, { method: 'POST' });
     },
     close() {},
   };

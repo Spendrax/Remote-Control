@@ -1,5 +1,5 @@
 import { clearToken, loadToken, saveToken } from '../tokens';
-import { codeFor, keysOf, type Ask, type KeyMap, type Remote, type Tv } from '../types';
+import { codeFor, keysOf, type Ask, type KeyMap, type Remote, type Tv, type TvApp } from '../types';
 import { FALLBACK_IRCC, sonyKeyMap } from './sonyCodes';
 
 // Sony Bravia IRCC over HTTP. Needs, on the TV: Settings → Network → Home network → IP control →
@@ -36,6 +36,14 @@ export async function connectSony(tv: Tv, ask: Ask): Promise<Remote> {
     body: JSON.stringify({ method: 'getSystemInformation', params: [], id: 1, version: '1.0' }),
   }).then((r) => r.json(), () => null);
 
+  /** One call to Sony's JSON API (/sony/<service>), with the pre-shared key. */
+  const sonyCall = (service: string, method: string, params: unknown[]) =>
+    fetch(`http://${tv.ip}/sony/${service}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Auth-PSK': psk },
+      body: JSON.stringify({ method, params, id: 1, version: '1.0' }),
+    }).then((r) => r.json(), () => null);
+
   return {
     mac: system?.result?.[0]?.macAddr,
     keys: keysOf(codes),
@@ -55,6 +63,17 @@ export async function connectSony(tv: Tv, ask: Ask): Promise<Remote> {
       }
       if (!res.ok) throw new Error(`Sony answered ${res.status}`);
       if (!saved) await saveToken(tv, (saved = psk)); // only remember a key the TV accepted
+    },
+    async listApps() {
+      const json = await sonyCall('appControl', 'getApplicationList', []);
+      return (json?.result?.[0] ?? []).reduce(
+        (apps: TvApp[], a: { title?: string; uri?: string }) => (a.uri && a.title ? [...apps, { id: a.uri, name: a.title }] : apps),
+        [],
+      );
+    },
+    async launchApp(uri) {
+      const json = await sonyCall('appControl', 'setActiveApp', [{ uri }]);
+      if (json?.error) throw new Error(`Sony couldn't open the app (${json.error[1] ?? json.error[0]})`);
     },
     async typeText(text) {
       const res = await fetch(`http://${tv.ip}/sony/appControl`, {
