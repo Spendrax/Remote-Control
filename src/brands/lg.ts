@@ -1,3 +1,4 @@
+import { openSocket } from '../net/socket';
 import { loadToken, saveToken } from '../tokens';
 import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
 
@@ -19,23 +20,17 @@ const MANIFEST = {
   ],
 };
 
-function open(url: string): Promise<WebSocket> {
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(url);
-    ws.onopen = () => resolve(ws);
-    ws.onerror = () => reject(new Error('Could not reach the LG TV'));
-  });
-}
-
 // Resolves once the TV accepts us (the user approved the on-screen prompt, or a saved client-key matched).
 export async function connectLg(tv: Tv): Promise<Remote> {
-  // shortcut: plain ws on 3000; firmware that only allows wss://:3001 (self-signed cert) needs a native TLS trust override.
-  const ws = await open(`ws://${tv.ip}:3000`);
+  // Older firmware answers on plain port 3000; newer webOS only on the encrypted port 3001.
+  const ws = await openSocket(`ws://${tv.ip}:3000`).catch(() => openSocket(`wss://${tv.ip}:3001`)).catch(() => {
+    throw new Error('Could not reach the LG TV');
+  });
   const pending = new Map<string, { resolve: (p: any) => void; reject: (e: Error) => void }>();
   let nextId = 0;
 
-  ws.onmessage = (e) => {
-    const msg = JSON.parse(String(e.data));
+  ws.onmessage = (text) => {
+    const msg = JSON.parse(text);
     const waiter = pending.get(msg.id);
     if (!waiter) return;
     if (msg.type === 'error') {
@@ -63,7 +58,7 @@ export async function connectLg(tv: Tv): Promise<Remote> {
   if (registered['client-key']) await saveToken(tv, registered['client-key']);
 
   const { socketPath } = await call({ type: 'request', uri: 'ssap://com.webos.service.networkinput/getPointerInputSocket' });
-  const pointer = await open(socketPath);
+  const pointer = await openSocket(socketPath);
   // webOS reports its MAC as "device_id" here (needed for Wake-on-LAN, with "Mobile TV On" set on the TV).
   const sw = await call({ type: 'request', uri: 'ssap://com.webos.service.update/getCurrentSWInformation' }).catch(() => null);
 
@@ -75,7 +70,7 @@ export async function connectLg(tv: Tv): Promise<Remote> {
         await call({ type: 'request', uri: 'ssap://system/turnOff' });
         return;
       }
-      if (pointer.readyState !== WebSocket.OPEN) throw new Error('Disconnected — reconnect');
+      if (!pointer.isOpen()) throw new Error('Disconnected — reconnect');
       pointer.send(`type:button\nname:${codeFor(BUTTONS, key)}\n\n`);
     },
     async typeText(text) {

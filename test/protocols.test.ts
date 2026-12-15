@@ -5,6 +5,7 @@ import forge from 'node-forge';
 import { adbPublicKey, adbSign, googleTvSecret, makeCert } from '../src/crypto/keys';
 import { textToKeycodes } from '../src/brands/androidKeycodes';
 import { magicPacket } from '../src/net/magicPacket';
+import { OP, decodeFrames, encodeFrame } from '../src/net/wsFrames';
 import { sonyKeyMap } from '../src/brands/sonyCodes';
 import * as pana from '../src/crypto/panasonic';
 import { brandOfMdns, mdnsQuery } from '../src/mdns';
@@ -116,5 +117,21 @@ assert.equal(magic.length, 102);
 assert.deepEqual([...magic.slice(0, 12)], [255, 255, 255, 255, 255, 255, 0xaa, 0xbb, 1, 2, 3, 4]);
 assert.deepEqual([...magic.slice(96)], [0xaa, 0xbb, 1, 2, 3, 4]);
 assert.throws(() => magicPacket('nope'), /Bad MAC/);
+
+// --- WebSocket frames: masked out, decoded back; long payload; frame split across chunks ---
+const mask4 = Uint8Array.from([1, 2, 3, 4]);
+const hello = encodeFrame(OP.TEXT, new TextEncoder().encode('hello'), mask4);
+assert.deepEqual([...hello.slice(0, 2)], [0x81, 0x85]); // FIN+text, masked, length 5
+const back = decodeFrames(hello);
+assert.equal(new TextDecoder().decode(back.frames[0].payload), 'hello');
+const big = new Uint8Array(300).fill(65);
+const bigFrame = encodeFrame(OP.TEXT, big, mask4);
+assert.equal(bigFrame[1], 0x80 | 126);
+assert.equal(decodeFrames(bigFrame).frames[0].payload.length, 300);
+// server frames are unmasked: build one by hand and feed it in two pieces
+const fromTv = Uint8Array.from([0x81, 3, 0x61, 0x62, 0x63]);
+const part = decodeFrames(fromTv.slice(0, 3));
+assert.equal(part.frames.length, 0);
+assert.equal(new TextDecoder().decode(decodeFrames(Uint8Array.from([...part.rest, ...fromTv.slice(3)])).frames[0].payload), 'abc');
 
 console.log('protocols: all checks passed');

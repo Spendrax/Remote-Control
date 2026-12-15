@@ -1,3 +1,4 @@
+import { openSocket, type Socket } from '../net/socket';
 import { loadToken, saveToken } from '../tokens';
 import { codeFor, keysOf, type KeyMap, type Remote, type Tv } from '../types';
 
@@ -14,19 +15,12 @@ const KEYS: KeyMap<string> = {
 
 const APP_NAME = 'UniversalRemote';
 
-// Resolves once the TV accepts us (the user approved the on-screen prompt, or a saved token matched).
-export async function connectSamsung(tv: Tv): Promise<Remote> {
-  const token = await loadToken(tv);
-  const info = await fetch(`http://${tv.ip}:8001/api/v2/`).then((r) => r.json(), () => null);
-  // shortcut: plain ws on 8001; TVs that only accept wss://:8002 (self-signed cert) need a native TLS trust override.
-  const url =
-    `ws://${tv.ip}:8001/api/v2/channels/samsung.remote.control` +
-    `?name=${btoa(APP_NAME)}` + (token ? `&token=${token}` : '');
-  const ws = new WebSocket(url);
-
+/** Opens the remote channel and waits until the TV accepts us (prompt approved, or saved token matched). */
+async function join(tv: Tv, base: string, token: string | null): Promise<Socket> {
+  const ws = await openSocket(`${base}/api/v2/channels/samsung.remote.control?name=${btoa(APP_NAME)}` + (token ? `&token=${token}` : ''));
   await new Promise<void>((resolve, reject) => {
-    ws.onmessage = (e) => {
-      const msg = JSON.parse(String(e.data));
+    ws.onmessage = (text) => {
+      const msg = JSON.parse(text);
       if (msg.event === 'ms.channel.connect') {
         if (msg.data?.token) saveToken(tv, String(msg.data.token));
         resolve();
@@ -34,15 +28,24 @@ export async function connectSamsung(tv: Tv): Promise<Remote> {
         reject(new Error('Pairing refused on the TV'));
       }
     };
-    ws.onerror = () => reject(new Error('Could not reach the Samsung TV'));
     ws.onclose = () => reject(new Error('Samsung TV closed the connection'));
   });
+  return ws;
+}
+
+export async function connectSamsung(tv: Tv): Promise<Remote> {
+  const token = await loadToken(tv);
+  const info = await fetch(`http://${tv.ip}:8001/api/v2/`).then((r) => r.json(), () => null);
+  // Older TVs answer on plain port 8001; 2018+ models often want the encrypted port 8002 instead.
+  const ws = await join(tv, `ws://${tv.ip}:8001`, token).catch((e) =>
+    e.message === 'Pairing refused on the TV' ? Promise.reject(e) : join(tv, `wss://${tv.ip}:8002`, token),
+  );
 
   return {
     keys: keysOf(KEYS),
     mac: info?.device?.wifiMac,
     async send(key) {
-      if (ws.readyState !== WebSocket.OPEN) throw new Error('Disconnected — reconnect');
+      if (!ws.isOpen()) throw new Error('Disconnected — reconnect');
       ws.send(JSON.stringify({
         method: 'ms.remote.control',
         params: { Cmd: 'Click', DataOfCmd: codeFor(KEYS, key), Option: 'false', TypeOfRemote: 'SendRemoteKey' },
